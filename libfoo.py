@@ -57,6 +57,18 @@ def is_overlapping(pos1: Vec2, size1: Vec2, pos2: Vec2, size2: Vec2) -> bool:
       and pos1.y < pos2.y + size2.y
       and pos1.y + size1.y > pos2.y
   )
+
+def is_overlapping_x(pos1: Vec2, size1: Vec2, pos2: Vec2, size2: Vec2) -> bool:
+  return (
+    pos1.x < pos2.x + size2.x
+    and pos1.x + size1.x > pos2.x
+  )
+
+def is_overlapping_y(pos1: Vec2, size1: Vec2, pos2: Vec2, size2: Vec2) -> bool:
+  return (
+    pos1.y < pos2.y + size2.y
+    and pos1.y + size1.y > pos2.y
+  )
   
 class Componant:
   def __init__(self) -> None:
@@ -93,19 +105,53 @@ class Player(Componant):
     self.setSize(Vec2(20, 20))
 
   def update(self, data: list[Componant]):
-    deplacement = Vec2()
-    if px.btn(px.KEY_DOWN): deplacement += Vec2(0, 1)
-    if px.btn(px.KEY_UP): deplacement += Vec2(0, -1)
-    if px.btn(px.KEY_RIGHT): deplacement += Vec2(1, 0)
-    if px.btn(px.KEY_LEFT): deplacement += Vec2(-1, 0)
+    dy = 0
+    dx = 0
 
+    if px.btn(px.KEY_RIGHT): dx += 1
+    if px.btn(px.KEY_LEFT): dx -= 1
+    if px.btn(px.KEY_DOWN): dy += 1
+    if px.btn(px.KEY_UP): dy -= 1
 
+    speed = 3
 
-    self.move(deplacement * 3)
+    if dx != 0 and dy != 0:
+      dx *= 0.70710678
+      dy *= 0.70710678
+
+    dx *= speed
+    dy *= speed
+
+    next_pos = self.pos + Vec2(dx, 0)
+
+    for wall in data:
+        if wall is self: continue
+
+        if is_overlapping(
+          next_pos, self.size,
+          wall.pos, wall.size
+        ):
+          dx = 0
+          break
+
+    self.pos.x += dx
+
+    next_pos = self.pos + Vec2(0, dy)
+
+    for wall in data:
+        if wall is self: continue
+
+        if is_overlapping(
+          next_pos, self.size,
+          wall.pos, wall.size
+        ):
+          dy = 0
+          break
+
+    self.pos.y += dy
 
   def draw(self):
-    px.rect(self.pos.x, self.pos.y, # pyright: ignore[reportAttributeAccessIssue]
-            self.size.x, self.size.y, px.COLOR_GREEN)
+    px.blt(self.pos.x, self.pos.y, 0, 16, 32, 16, 16)
 
 class Wall(Componant):
   def __init__(self, size: Vec2|None=None, pos: Vec2|None=None) -> None:
@@ -159,14 +205,8 @@ def meimein():
   log(f'starting')
   myGame = Game(rollback)
   myGame.implement(Player())
-  myGame.implement(Wall())
-  myGame.implement(Wall())
-  myGame.implement(Wall())
-  myGame.implement(Wall())
-  myGame.implement(Wall())
-  myGame.implement(Wall())
-  myGame.implement(Wall())
-  myGame.implement(Wall())
+  for i in range(0, random.randint(10, 100)):
+    myGame.implement(Wall())
   px.run(myGame.update, myGame.draw);
   log('exiting')
 
