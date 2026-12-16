@@ -109,6 +109,9 @@ class Componant:
   def update(self, data) -> None:
     pass
 
+  def moveSimplyIfPossible(self, data, way: Vec2):
+    pass
+
   def moveSelfAndNeighbors(self, data, way: Vec2):
     result = Vec2(way.x, way.y)
 
@@ -124,7 +127,7 @@ class Componant:
         break
 
       if d.isMovable:
-        d.moveSelfAndNeighbors(tada, Vec2(way.x, 0))
+        d.moveSimplyIfPossible(tada, Vec2(way.x, 0))
 
     next_y = self.pos + Vec2(0, way.y)
 
@@ -137,7 +140,7 @@ class Componant:
         break
 
       if d.isMovable:
-        d.moveSelfAndNeighbors(tada, Vec2(0, way.y))
+        d.moveSimplyIfPossible(tada, Vec2(0, way.y))
 
     return result
 
