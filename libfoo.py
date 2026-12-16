@@ -50,6 +50,14 @@ class Vec2:
   def __div__(self, other):
     return self.__truediv__(other)
 
+class tty3:
+  x = 512
+  y = 512
+  size = Vec2(x, y)
+
+def randp():
+  return Vec2(random.randint(tty3.x, tty3.y), random.randint(tty3.x, tty3.y))
+
 def is_overlapping(pos1: Vec2, size1: Vec2, pos2: Vec2, size2: Vec2) -> bool:
   return (
       pos1.x < pos2.x + size2.x
@@ -74,6 +82,8 @@ class Componant:
   def __init__(self) -> None:
     self.pos = Vec2();
     self.size = Vec2();
+    self.attr = 'none'
+    self.isMovable = True
 
   def setPosition(self, pos: Vec2):
     self.pos = pos
@@ -99,6 +109,38 @@ class Componant:
   def update(self, data) -> None:
     pass
 
+  def moveSelfAndNeighbors(self, data, way: Vec2):
+    result = Vec2(way.x, way.y)
+
+    next_x = self.pos + Vec2(way.x, 0)
+
+    for d in data:
+      tada = [d for d in data if d is not self]
+
+      if d is self: continue
+
+      if is_overlapping(next_x, self.size, d.pos, d.size):
+        result.x = 0
+        break
+
+      if d.isMovable:
+        d.moveSelfAndNeighbors(tada, Vec2(way.x, 0))
+
+    next_y = self.pos + Vec2(0, way.y)
+
+    for d in data:
+      if d is self:
+        continue
+
+      if is_overlapping(next_y, self.size, d.pos, d.size):
+        result.y = 0
+        break
+
+      if d.isMovable:
+        d.moveSelfAndNeighbors(tada, Vec2(0, way.y))
+
+    return result
+
 class Player(Componant):
   def __init__(self) -> None:
     super().__init__()
@@ -122,44 +164,19 @@ class Player(Componant):
     dx *= speed
     dy *= speed
 
-    next_pos = self.pos + Vec2(dx, 0)
-
-    for wall in data:
-        if wall is self: continue
-
-        if is_overlapping(
-          next_pos, self.size,
-          wall.pos, wall.size
-        ):
-          dx = 0
-          break
-
-    self.pos.x += dx
-
-    next_pos = self.pos + Vec2(0, dy)
-
-    for wall in data:
-        if wall is self: continue
-
-        if is_overlapping(
-          next_pos, self.size,
-          wall.pos, wall.size
-        ):
-          dy = 0
-          break
-
-    self.pos.y += dy
+    self.move(self.moveSelfAndNeighbors(data, Vec2(dx, dy)))
 
   def draw(self):
-    px.blt(self.pos.x, self.pos.y, 0, 16, 32, 16, 16)
+    px.blt(self.pos.x, self.pos.y, 0, 0, 0, 16, 16)
 
 class Wall(Componant):
   def __init__(self, size: Vec2|None=None, pos: Vec2|None=None) -> None:
     super().__init__()
-    self.pos = pos or Vec2(random.randint(0, 512), 
-                           random.randint(0, 512))
-    self.size = size or Vec2(random.randint(20, 256), 
-                             random.randint(20, 256))
+    self.setPosition(pos or Vec2(random.randint(0, 512), 
+                           random.randint(0, 512)))
+    self.setSize(size or Vec2(random.randint(20, 256), 
+                             random.randint(20, 256)))
+    self.isMovable = True
 
   def move(self, relative: Vec2):
     self.pos.moveBy(relative.x, relative.y)
@@ -170,6 +187,12 @@ class Wall(Componant):
   def draw(self):
     px.rect(self.pos.x, self.pos.y, 
             self.size.x, self.size.y, px.COLOR_CYAN)
+
+class Trash(Componant):
+  def __init__(self) -> None:
+    super().__init__()
+    super().setPosition(randp())
+    self.isMovable = True
 
 class Game:
   def __init__(self, rollback) -> None:
